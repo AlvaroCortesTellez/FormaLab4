@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11131a">
+<title>Forma Lab — Generador de formas para concept art</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand-mark">FL</div>
+  <div class="brand-copy"><h1>FORMA LAB</h1><p>Laboratorio de formas · Concept art y videojuegos</p></div>
+  <div class="top-actions">
+    <button id="newBtn" class="primary">↻ Nueva composición</button>
+    <button id="regenBtn" class="quiet" title="Conservar bloqueadas y regenerar el resto">⟳ Regenerar desbloqueadas</button>
+    <button id="saveBtn" class="quiet">Guardar idea</button>
+  </div>
+</header>
+
+<main class="app-layout">
+  <aside class="sidebar left-panel">
+    <section class="panel-section">
+      <div class="section-heading"><span>01</span><h2>Exploración</h2></div>
+      <label for="mode">Familia de diseño</label>
+      <select id="mode">
+        <option value="props" selected>Props, objetos y vehículos</option>
+        <option value="characters">Personajes y criaturas</option>
+        <option value="architecture">Arquitectura y escenarios</option>
+        <option value="free">Composición libre</option>
+      </select>
+      <label for="shapeCount">Cantidad de figuras <output id="shapeCountOut">24</output></label>
+      <input id="shapeCount" type="range" min="5" max="70" value="24">
+      <div class="range-ends"><span>5 · pocas</span><span>70 · muchas</span></div>
+      <label for="overlap">Superposición <output id="overlapOut">65%</output></label>
+      <input id="overlap" type="range" min="0" max="100" value="65">
+      <div class="range-ends"><span>Separadas</span><span>Densas</span></div>
+      <label for="symmetry">Simetría</label>
+      <select id="symmetry">
+        <option value="free" selected>Libre / asimétrica</option>
+        <option value="horizontal">Espejo izquierda / derecha</option>
+        <option value="vertical">Espejo arriba / abajo</option>
+        <option value="both">Espejo en ambos ejes</option>
+        <option value="radial">Radial</option>
+      </select>
+    </section>
+
+    <section class="panel-section">
+      <div class="section-heading"><span>02</span><h2>Estilo visual</h2></div>
+      <label for="palette">Paleta cromática</label>
+      <select id="palette">
+        <option value="neon" selected>Neón</option>
+        <option value="primary">Colores primarios</option>
+        <option value="earth">Tierra</option>
+        <option value="mono">Monocromática</option>
+        <option value="random">Aleatoria</option>
+      </select>
+      <label for="background">Fondo del lienzo</label>
+      <select id="background">
+        <option value="dark" selected>Oscuro</option>
+        <option value="light">Claro</option>
+        <option value="transparent">Transparente (exportación)</option>
+      </select>
+      <label class="check-row"><input type="checkbox" id="fillShapes"> <span>Rellenos translúcidos</span></label>
+      <p class="hint silhouette-hint">Activa <b>Vista de silueta</b> para evaluar la forma global sin distracciones de color.</p>
+      <label for="strokeWidth">Grosor de contorno <output id="strokeOut">2 px</output></label>
+      <input id="strokeWidth" type="range" min="1" max="5" value="2">
+      <label for="irregularity">Irregularidad geométrica <output id="irregularityOut">45%</output></label>
+      <input id="irregularity" type="range" min="0" max="100" value="45">
+    </section>
+
+  </aside>
+
+  <section class="workspace">
+    <div class="canvas-toolbar">
+      <div class="canvas-status"><span class="live-dot"></span><span id="statusText">24 figuras · Props</span></div>
+      <div class="canvas-actions">
+        <button id="undoBtn" class="icon-button" title="Deshacer">↶</button>
+        <button id="redoBtn" class="icon-button" title="Rehacer">↷</button>
+        <button id="resetViewBtn" class="icon-button" title="Restablecer vista">⌗</button>
+        <button id="silhouetteBtn" class="small-button" title="Alternar vista de silueta" aria-pressed="false">◐ Vista de silueta</button>
+        <button id="exportSvgBtn" class="small-button">Exportar SVG</button>
+        <button id="exportPngBtn" class="small-button">Exportar PNG</button>
+      </div>
+    </div>
+    <div class="draw-bar" role="toolbar" aria-label="Herramientas de dibujo">
+      <button id="selectTool" class="tool active">↖ Seleccionar</button>
+      <button id="penTool" class="tool">✎ Trazo</button>
+      <button id="drawTool" class="tool">＋ Figura</button>
+      <select id="drawType" aria-label="Figura a dibujar"><option value="rect">Rectángulo</option><option value="ellipse">Elipse</option><option value="circle">Círculo</option><option value="triangle">Triángulo</option><option value="polygon">Polígono</option><option value="line">Línea</option><option value="arc">Arco</option></select>
+      <button id="deleteTool" class="tool">⌫ Borrar</button>
+      <button id="mirrorX" class="tool" aria-pressed="false" title="Eje vertical (tecla V)">◫ Espejo izq./der.</button>
+      <button id="mirrorY" class="tool" aria-pressed="false" title="Eje horizontal (tecla H)">⊟ Espejo arr./abajo</button>
+      <button id="panTool" class="tool">✋ Mover vista</button>
+      <button id="zoomOut" class="tool" aria-label="Alejar">−</button>
+      <button id="zoomIn" class="tool" aria-label="Acercar">＋</button>
+      <button id="multiBtn" class="tool" aria-pressed="false">☑ Selección múltiple</button>
+      <button id="groupBtn" class="tool">Agrupar</button>
+      <button id="ungroupBtn" class="tool">Desagrupar</button>
+      <button id="clearBtn" class="tool danger">Vaciar lienzo</button>
+    </div>
+    <div id="canvasWrap" class="canvas-wrap">
+      <svg id="artboard" viewBox="0 0 1000 700" role="img" aria-label="Lienzo generativo de Forma Lab" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="gridPattern" width="25" height="25" patternUnits="userSpaceOnUse">
+            <path d="M 25 0 L 0 0 0 25" fill="none" stroke="#30333e" stroke-width="0.7"/>
+          </pattern>
+        </defs>
+        <rect id="canvasBg" x="0" y="0" width="1000" height="700" fill="#11131a"/>
+        <rect id="gridBg" x="0" y="0" width="1000" height="700" fill="url(#gridPattern)" opacity=".55" pointer-events="none"/>
+        <image id="refImg" x="0" y="0" width="1000" height="700" opacity=".4" pointer-events="none"/>
+        <g id="shapesLayer"></g>
+        <g id="overlay" pointer-events="none"></g>
+      </svg>
+      <div id="emptyState" class="empty-state hidden"><span>◌</span><strong>Tu lienzo está vacío</strong><p>Genera una composición para comenzar a explorar.</p><button id="emptyGenerate" class="primary">Generar formas</button></div>
+    </div>
+    <div class="canvas-footer"><span>SVG · 1000 × 700 unidades</span><span id="seedLabel">Semilla: —</span><span>Las formas son editables</span></div>
+  </section>
+
+  <aside class="sidebar right-panel">
+    <section class="panel-section">
+      <div class="section-heading"><h2>Proyecto y referencia</h2></div>
+      <div class="button-row"><button id="saveFileBtn" class="tool">Guardar archivo</button><button id="openFileBtn" class="tool">Abrir archivo</button></div>
+      <div class="button-row"><button id="refBtn" class="tool">Cargar boceto</button><button id="refClear" class="tool">Quitar boceto</button></div>
+      <label for="refOpacity">Opacidad del boceto</label>
+      <input id="refOpacity" type="range" min="5" max="100" value="40">
+      <input id="projectInput" type="file" accept=".json,application/json" hidden>
+      <input id="refInput" type="file" accept="image/*" hidden>
+    </section>
+    <section class="panel-section">
+      <div class="section-heading"><span>04</span><h2>Figura seleccionada</h2></div>
+      <div id="noSelection" class="empty-selection"><div class="selection-icon">◇</div><strong>Ninguna figura</strong><p>Selecciona un contorno del lienzo para editarlo.</p></div>
+      <div id="selectionControls" class="hidden">
+        <div class="selected-type"><span id="selectedSwatch"></span><div><strong id="selectedName">Polígono</strong><small id="selectedId">Figura #01</small></div></div>
+        <label for="shapeType">Tipo de figura</label>
+        <select id="shapeType">
+          <option value="circle">Círculo</option><option value="ellipse">Elipse</option><option value="rect">Rectángulo</option>
+          <option value="triangle">Triángulo</option><option value="polygon">Polígono irregular</option><option value="line">Línea</option><option value="arc">Arco</option><option value="path" disabled>Trazo libre</option>
+        </select>
+        <label for="shapeColor">Color de contorno</label>
+        <div class="color-control"><input type="color" id="shapeColor" value="#ff4fd8"><span id="colorHex">#FF4FD8</span><button id="randomColor" class="mini-button">Aleatorio</button></div>
+        <label for="shapeSize">Escala <output id="shapeSizeOut">100%</output></label>
+        <input id="shapeSize" type="range" min="25" max="250" value="100">
+        <label for="shapeRotation">Rotación <output id="shapeRotationOut">0°</output></label>
+        <input id="shapeRotation" type="range" min="0" max="359" value="0">
+        <label for="shapeOpacity">Opacidad <output id="shapeOpacityOut">100%</output></label>
+        <input id="shapeOpacity" type="range" min="10" max="100" value="100">
+        <div class="button-row"><button id="frontBtn" class="tool">Traer al frente</button><button id="backBtn" class="tool">Enviar atrás</button></div>
+        <button id="lockSelectedBtn" class="tool full">▣ Bloquear figura</button>
+        <div class="button-row"><button id="duplicateBtn" class="tool">Duplicar figura</button><button id="deleteSelectedBtn" class="tool danger">Eliminar figura</button></div>
+      </div>
+    </section>
+    <section class="panel-section">
+      <div class="section-heading"><span>05</span><h2>Biblioteca de ideas</h2></div>
+      <p class="hint">Guarda variaciones prometedoras en este navegador y vuelve a cargarlas cuando quieras. Los bloqueos se conservan al regenerar.</p>
+      <div class="button-row library-tools"><button id="lockAllBtn" class="tool">Bloquear todo</button><button id="unlockAllBtn" class="tool">Desbloquear todo</button></div>
+      <div id="savedIdeas" class="saved-ideas"><p class="muted">Aún no hay ideas guardadas.</p></div>
+    </section>
+    <section class="panel-section tip-card">
+      <div class="tip-icon">✳</div><div><strong>Consejo de diseño</strong><p id="tipText">Busca una silueta interesante antes de añadir detalles. El azar es el punto de partida, no el resultado final.</p><button id="nextTip" class="text-button">Otro consejo ↗</button></div>
+    </section>
+  </aside>
+</main>
+<footer class="page-footer"><span>FORMA LAB <b>·</b> Herramienta de exploración visual</span><span>Funciona localmente en tu navegador</span></footer>
+<script src="app.js"></script>
+</body>
+</html>
